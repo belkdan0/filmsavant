@@ -14,6 +14,15 @@ from common import CONFIG, env  # noqa: E402
 from sources import imdb, letterboxd, omdb, tmdb, wikidata  # noqa: E402
 
 
+def optional(name, fn, *args):
+    """Run an optional source; a failure becomes a warning, not a failed build."""
+    try:
+        return fn(*args)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::{name} failed and was skipped this run: {e}")
+        return {}
+
+
 def main():
     if not env("TMDB_API_KEY"):
         print("TMDB_API_KEY missing - building demo data instead")
@@ -41,11 +50,11 @@ def main():
     print(f"  {sum(f['kind'] == 'movie' for f in films)} films, {sum(f['kind'] == 'tv' for f in films)} series")
 
     print("2/6 IMDb ratings")
-    ir = imdb.ratings(f["imdb_id"] for f in films)
+    ir = optional("IMDb datasets", imdb.ratings, [f["imdb_id"] for f in films])
     print("3/6 OMDb (Rotten Tomatoes, Metacritic)")
-    om = omdb.ratings([f["imdb_id"] for f in sorted(films, key=lambda f: -(f["ratings"]["tmdb_votes"] or 0))])
+    om = optional("OMDb", omdb.ratings, [f["imdb_id"] for f in sorted(films, key=lambda f: -(f["ratings"]["tmdb_votes"] or 0))])
     print("4/6 Letterboxd")
-    lb = letterboxd.ratings([f["tmdb_id"] for f in films if f["kind"] == "movie"])  # Letterboxd is film-only
+    lb = optional("Letterboxd", letterboxd.ratings, [f["tmdb_id"] for f in films if f["kind"] == "movie"])  # Letterboxd is film-only
     for f in films:
         f["ratings"].update(ir.get(f["imdb_id"], {}))
         o = om.get(f["imdb_id"], {})
@@ -56,7 +65,7 @@ def main():
             f["ratings"]["lb"] = lb[f["tmdb_id"]]
 
     print("5/6 Wikidata awards")
-    fa = wikidata.title_awards([f["uid"] for f in films])
+    fa = optional("Wikidata title awards", wikidata.title_awards, [f["uid"] for f in films])
     for f in films:
         a = fa.get(f["uid"], {})
         f["film_noms"], f["film_wins"] = a.get("noms", 0), a.get("wins", 0)
@@ -68,7 +77,7 @@ def main():
             counts.setdefault((c["pid"], c["role"]), 0)
             counts[(c["pid"], c["role"])] += 1
     listed = {pid for (pid, _), n in counts.items() if n >= CONFIG["output"]["min_films_listed"]} | seed_pids
-    pa = wikidata.person_awards(sorted(listed))
+    pa = optional("Wikidata person awards", wikidata.person_awards, sorted(listed))
 
     print(f"6/6 career credit counts for {len(listed)} people + model")
     meta = {pid: tmdb.career_credit_counts(pid) for pid in listed}
