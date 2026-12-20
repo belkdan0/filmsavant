@@ -47,7 +47,13 @@ def ratings(imdb_ids):
             if calls >= budget:
                 continue
             calls += 1
-        d = cached_get(BASE, params, ttl_days=120, namespace="omdb")
+        try:
+            d = cached_get(BASE, params, ttl_days=120, namespace="omdb")
+        except PermissionError as e:
+            print(f"::warning::OMDb refused the key, so critic scores are skipped this run "
+                  f"(kept {len(out)} already fetched). OMDb said: {e}")
+            print("  Fix: check the OMDB_API_KEY secret, and click the activation link in OMDb's email.")
+            break
         if d and d.get("Response") == "True":
             out[iid] = _parse(d)
     print(f"  OMDb: {calls} new calls, {len(out)} films with data")
