@@ -51,9 +51,14 @@ def cached_get(url, params=None, ttl_days=30, namespace="http", headers=None,
             if r.status_code == 404:
                 data = None
                 break
+            if r.status_code in (401, 403):
+                # bad/unactivated key or daily limit - retrying won't help
+                raise PermissionError(f"{r.status_code} from {url.split('?')[0]}: {r.text[:200]}")
             r.raise_for_status()
             data = r.json()
             break
+        except PermissionError:
+            raise
         except Exception as e:  # network hiccup
             last_err = e
             time.sleep(2 ** attempt)
