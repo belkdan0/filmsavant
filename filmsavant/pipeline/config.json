@@ -1,0 +1,50 @@
+{
+  "site_name": "FilmSavant",
+  "user_agent": "FilmSavantBot/0.1 (https://github.com/YOUR_USER/filmsavant)",
+
+  "universe": {
+    "first_year": 1990,
+    "last_year": null,
+    "films_per_year": 300,
+    "tv_per_year": 80,
+    "min_vote_count": 100
+  },
+
+  "credits": {
+    "max_billing": 8,
+    "director_share": 0.35,
+    "cast_share": 0.45,
+    "tv_min_director_share": 0.1,
+    "_note": "TV: one series = one title; directors split their share by episodes directed (those under tv_min_director_share of episodes are dropped); cast = regulars in 20%+ of episodes. Remaining 0.20 of each film's above/below-expectation result is left to writers, crew, studio and noise (not attributed)."
+  },
+
+  "model": {
+    "ridge_half_credits": 8,
+    "replacement_percentile": 20,
+    "replacement_min_films": 5,
+    "control_for_budget_in_gar": true,
+    "min_tmdb_votes_for_rating": 50,
+    "prior": true,
+    "reliability_votes": 20000,
+    "bootstrap": 30,
+    "tuning": {"enabled": true, "folds": 5}
+  },
+
+  "output": {
+    "min_films_listed": 4
+  },
+
+  "omdb": {
+    "max_calls_per_run": 950,
+    "_note": "Free OMDb keys allow 1,000 calls/day. The cache persists between runs, so coverage fills in over several days."
+  },
+
+  "awards_keywords": [
+    "Academy Award", "Golden Globe", "BAFTA", "British Academy Film Award",
+    "Screen Actors Guild", "Critics' Choice", "Directors Guild of America",
+    "Independent Spirit", "Palme d'Or", "Cannes", "Venice", "Golden Lion",
+    "Berlin", "Golden Bear", "Silver Bear", "César Award", "Goya Award",
+    "Gotham Award", "Saturn Award",
+    "Emmy", "Peabody", "Critics' Choice Television", "TCA Award", "Television Critics Association"
+  ]
+}
