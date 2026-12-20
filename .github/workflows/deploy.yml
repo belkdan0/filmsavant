@@ -42,7 +42,7 @@ jobs:
           python-version: "3.12"
 
       # API responses are cached between runs, so weekly builds only fetch what changed
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: ${{ env.SITE_DIR }}/.cache
           key: api-cache-${{ github.run_id }}
@@ -60,6 +60,13 @@ jobs:
           LETTERBOXD_CLIENT_ID: ${{ secrets.LETTERBOXD_CLIENT_ID }}
           LETTERBOXD_CLIENT_SECRET: ${{ secrets.LETTERBOXD_CLIENT_SECRET }}
         run: python pipeline/build.py
+
+      # save downloads even if the build failed, so a re-run doesn't start over
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ${{ env.SITE_DIR }}/.cache
+          key: api-cache-${{ github.run_id }}
 
       - name: Assemble site
         working-directory: ${{ env.SITE_DIR }}
